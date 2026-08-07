@@ -1,75 +1,62 @@
-from aiogram import Router, F
+from aiogram import Router, types
 from aiogram.filters import CommandStart
-from aiogram.types import Message
+from aiogram.fsm.context import FSMContext
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from config import ADMIN_IDS
-from database import get_or_create_student
-from keyboards import main_menu_kb, admin_menu_kb
+from models import User
+from repositories.user_repo import UserRepository
+from keyboards.inline import get_role_keyboard
 
 router = Router()
 
 
 @router.message(CommandStart())
-async def cmd_start(message: Message):
-    """
-    /start buyrug'i — O'quvchini ro'yxatdan o'tkazish va asosiy menyuni ko'rsatish.
-    """
-    user = message.from_user
-    student = await get_or_create_student(
-        telegram_id=user.id,
-        full_name=user.full_name,
-        username=user.username
-    )
+async def start_handler(
+    message: types.Message,
+    session: AsyncSession,
+    db_user: User,
+    user_role: str,
+    state: FSMContext
+):
+    """Handle /start command."""
+    await state.clear()
+    user_repo = UserRepository(session)
 
-    first_name = user.first_name or student["full_name"].split()[0]
+    tg_user = message.from_user
+    full_name = tg_user.full_name or "Foydalanuvchi"
+    username = tg_user.username
 
-    welcome_text = (
-        f"👋 <b>Assalomu alaykum, {first_name}!</b>\n\n"
-        f"🎓 <b>EduBot</b> — o'quv markazi botiga xush kelibsiz!\n\n"
-        f"📚 Kurs: <b>{student['course_name']}</b>\n"
-        f"📍 Filial: <b>{student['branch']}</b>\n"
-        f"🪙 Coinlar: <b>{student['coins']} coin</b>\n\n"
-        f"Quyidagi menyudan foydalaning 👇"
-    )
+    # Create user in DB if does not exist
+    if not db_user:
+        db_user = await user_repo.create_user(
+            telegram_id=tg_user.id,
+            full_name=full_name,
+            username=username,
+            role=None
+        )
 
-    await message.answer(welcome_text, reply_markup=main_menu_kb(), parse_mode="HTML")
-
-
-@router.message(F.text == "🏠 Asosiy menyu")
-async def back_to_menu(message: Message):
-    """Asosiy menyuga qaytish."""
-    await message.answer(
-        "🏠 <b>Asosiy menyu</b>\n\nQuyidagi tugmalardan birini tanlang:",
-        reply_markup=main_menu_kb(),
-        parse_mode="HTML"
-    )
-
-
-@router.message(F.text == "📞 Admin bilan bog'lanish")
-async def contact_admin(message: Message):
-    """Admin bilan bog'lanish."""
-    await message.answer(
-        "📞 <b>Admin bilan bog'lanish</b>\n\n"
-        "Savolingiz bo'lsa, quyidagi usullar orqali murojaat qiling:\n\n"
-        "📱 Telefon: <code>+998 93 972 32 30</code>\n"
-        "📧 Telegram: @economist_0011\n"
-        "🏢 Manzil: CODEVENT O'QUV MARKAZI\n\n"
-        "⏰ Ish vaqti: 08:30 - 18:30 (Dush-Shan)",
-        parse_mode="HTML"
-    )
-
-
-# ─── Admin panel ochish ───
-@router.message(F.text == "/admin")
-async def cmd_admin(message: Message):
-    """Admin panelni ochish (faqat admin uchun)."""
-    if message.from_user.id not in ADMIN_IDS:
-        await message.answer("⛔ Sizda admin huquqi yo'q.")
+    # If user has no role yet
+    if not db_user.role:
+        await message.answer(
+            f"Assalomu alaykum, <b>{full_name}</b>! 👋\n\n"
+            "Education CRM botiga xush kelibsiz.\n"
+            "Tizimdan foydalanish uchun rolingizni tanlang va parolni kiriting:",
+            parse_mode="HTML",
+            reply_markup=get_role_keyboard()
+        )
         return
 
+    # If user already authenticated with a role
+    role_titles = {
+        "admin": "👨‍💼 Administrator",
+        "teacher": "👨‍🏫 O'qituvchi",
+        "student": "👨‍🎓 O'quvchi"
+    }
+
+    title = role_titles.get(db_user.role, db_user.role)
     await message.answer(
-        "🔐 <b>Admin Panel</b>\n\n"
-        "Quyidagi bo'limlardan birini tanlang:",
-        reply_markup=admin_menu_kb(),
+        f"Xush kelibsiz, <b>{full_name}</b>!\n"
+        f"Sizning rolingiz: <b>{title}</b>\n\n"
+        "CRM tizimi faol holatda.",
         parse_mode="HTML"
     )

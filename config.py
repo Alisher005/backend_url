@@ -1,8 +1,24 @@
-import os
 from dotenv import load_dotenv
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
-load_dotenv()
+load_dotenv(override=True)
 
-BOT_TOKEN = os.getenv("BOT_TOKEN")
-ADMIN_IDS = [int(x.strip()) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip()]
-DB_NAME = os.getenv("DB_NAME", "edubot.db")
+
+
+class Settings(BaseSettings):
+    BOT_TOKEN: str
+    DB_URL: str = "sqlite+aiosqlite:///crm.db"
+
+    ADMIN_PASSWORD: str = "admin123"
+    TEACHER_PASSWORD: str = "teacher123"
+    STUDENT_PASSWORD: str = "student123"
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore"
+    )
+
+
+settings = Settings()
+
