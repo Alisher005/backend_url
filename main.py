@@ -7,7 +7,7 @@ import sys
 from config import settings
 from database import init_db
 from middlewares import DbSessionMiddleware, RoleMiddleware
-from handlers import start_router, auth_router
+from handlers import start_router, auth_router, student_router
 
 
 async def main():
@@ -34,6 +34,7 @@ async def main():
     # Register Routers
     dp.include_router(start_router)
     dp.include_router(auth_router)
+    dp.include_router(student_router)
 
     # Start Polling
     try:
