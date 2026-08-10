@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import sys
+import os
 import uvicorn
 
 from aiogram import Bot, Dispatcher
@@ -23,14 +24,15 @@ from api.router import app as fastapi_app
 
 async def start_fastapi_server():
     """Run FastAPI REST API server asynchronously."""
+    port = int(os.getenv("PORT", 8000))
     config = uvicorn.Config(
         app=fastapi_app,
         host="0.0.0.0",
-        port=8000,
+        port=port,
         log_level="info",
     )
     server = uvicorn.Server(config)
-    logging.info("FastAPI REST API server running on http://0.0.0.0:8000 (Swagger: http://localhost:8000/docs)")
+    logging.info(f"FastAPI REST API server running on port {port} (Swagger: /docs)")
     await server.serve()
 
 
