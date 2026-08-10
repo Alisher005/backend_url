@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: education-crm-backend
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python main.py
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: DB_URL
+        value: sqlite+aiosqlite:///crm.db
+      - key: ADMIN_PASSWORD
+        value: admin123
+      - key: TEACHER_PASSWORD
+        value: teacher123
+      - key: STUDENT_PASSWORD
+        value: student123
