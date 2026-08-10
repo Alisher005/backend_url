@@ -11,8 +11,13 @@ class UserRepository(BaseRepository[User]):
         super().__init__(User, session)
 
     async def get_by_telegram_id(self, telegram_id: int) -> Optional[User]:
-        """Find user by telegram ID."""
-        stmt = select(User).where(User.telegram_id == telegram_id)
+        """Find user by telegram ID with eager-loaded teacher and student relationships."""
+        from sqlalchemy.orm import selectinload
+        stmt = (
+            select(User)
+            .options(selectinload(User.teacher), selectinload(User.student))
+            .where(User.telegram_id == telegram_id)
+        )
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 

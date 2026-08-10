@@ -18,7 +18,7 @@ class RoleMiddleware(BaseMiddleware):
         event: TelegramObject,
         data: Dict[str, Any]
     ) -> Any:
-        event_user: TelegramUser = data.get("event_from_user")
+        event_user: TelegramUser = data.get("event_from_user") or getattr(event, "from_user", None)
         session: AsyncSession = data.get("session")
 
         if event_user and session:
